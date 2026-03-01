@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusNerve — Full Prototype</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #07090f; --surface: #0e1220; --surface2: #151a2e; --border: #1e2a45;
+  --cyan: #00d4ff; --green: #00ff9d; --yellow: #ffc94d; --red: #ff4d6d;
+  --purple: #a855f7; --text: #c8d8f0; --muted: #4a6080;
+}
+body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+/* ── LOGIN ── */
+#login-screen {
+  position: fixed; inset: 0; background: linear-gradient(135deg,#07090f,#0d1530,#07090f);
+  display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+.login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 40px; width: 380px; text-align: center; }
+.login-logo { font-size: 36px; font-weight: 900; background: linear-gradient(90deg,var(--cyan),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom: 4px; }
+.login-sub { font-size: 12px; color: var(--muted); margin-bottom: 28px; }
+.role-picker { display: flex; gap: 10px; margin-bottom: 24px; }
+.role-btn { flex: 1; padding: 12px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface2); cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); transition: all 0.2s; }
+.role-btn.selected { border-color: var(--cyan); color: var(--cyan); background: #00d4ff11; }
+.login-field { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 13px; margin-bottom: 12px; outline: none; }
+.login-field:focus { border-color: var(--cyan); }
+.login-btn { width: 100%; padding: 12px; background: linear-gradient(135deg,var(--cyan),var(--purple)); border: none; border-radius: 10px; font-size: 14px; font-weight: 800; color: #000; cursor: pointer; margin-top: 4px; transition: opacity 0.2s; }
+.login-btn:hover { opacity: 0.85; }
+.demo-hint { font-size: 10px; color: var(--muted); margin-top: 14px; }
+.demo-hint span { color: var(--cyan); cursor: pointer; }
+
+/* ── APP SHELL ── */
+#app { display: none; flex-direction: column; height: 100vh; }
+
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100; flex-shrink: 0;
+}
+.logo { font-size: 18px; font-weight: 800; background: linear-gradient(90deg,var(--cyan),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header-right { display: flex; align-items: center; gap: 16px; }
+.live-badge { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--green); font-weight: 700; }
+.live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.5)} }
+.role-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; font-size: 11px; }
+.logout-btn { font-size: 11px; color: var(--muted); cursor: pointer; }
+.logout-btn:hover { color: var(--red); }
+
+.body-wrap { display: flex; flex: 1; overflow: hidden; }
+
+/* ── SIDENAV ── */
+.sidenav { width: 52px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; }
+.nav-item { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; transition: all 0.2s; position: relative; }
+.nav-item:hover { background: var(--surface2); }
+.nav-item.active { background: #00d4ff15; box-shadow: 0 0 0 1px var(--cyan) inset; }
+.nav-tooltip { position: absolute; left: 52px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 11px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 50; }
+.nav-item:hover .nav-tooltip { opacity: 1; }
+
+/* ── MAIN ── */
+.main-area { flex: 1; overflow: auto; padding: 16px; }
+
+/* ── PANELS ── */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── GRID LAYOUTS ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.card-title { font-size: 12px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+/* ── METRIC CARDS ── */
+.metric { background: var(--surface2); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--border); }
+.metric-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.8px; }
+.metric-val { font-size: 26px; font-weight: 900; }
+.metric-sub { font-size: 10px; margin-top: 2px; }
+.g{color:var(--green)} .r{color:var(--red)} .y{color:var(--yellow)} .c{color:var(--cyan)} .p{color:var(--purple)}
+
+/* ── MINI BAR ── */
+.mbar-row { display: flex; align-items: center; gap: 8px; font-size: 11px; margin-bottom: 6px; }
+.mbar-lbl { width: 90px; color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbar-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.mbar-fill { height: 100%; border-radius: 3px; transition: width 1.2s ease; }
+.mbar-val { width: 32px; text-align: right; font-size: 10px; font-weight: 700; }
+
+/* ── ALERTS ── */
+.alert-item { background: var(--surface2); border-radius: 8px; padding: 8px 10px; border-left: 3px solid; font-size: 11px; line-height: 1.4; margin-bottom: 6px; animation: slideIn .3s ease; }
+@keyframes slideIn { from{opacity:0;transform:translateX(-6px)} to{opacity:1;transform:translateX(0)} }
+.al-critical { border-color: var(--red); } .al-warn { border-color: var(--yellow); }
+.al-info { border-color: var(--cyan); } .al-ok { border-color: var(--green); }
+.al-title { font-weight: 700; } .al-time { color: var(--muted); font-size: 10px; margin-top: 2px; }
+
+/* ── DIGITAL TWIN ── */
+#twin-canvas { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #06080f; cursor: crosshair; display: block; }
+.legend-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+/* ── HEATMAP ── */
+#heatmap-canvas { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #06080f; display: block; }
+
+/* ── WATER ── */
+.pipe-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.pipe-icon { font-size: 20px; }
+.pipe-info { flex: 1; }
+.pipe-name { font-size: 12px; font-weight: 700; }
+.pipe-val { font-size: 11px; color: var(--muted); }
+.pipe-status { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px; }
+.ps-normal { background: #00ff9d22; color: var(--green); }
+.ps-warn { background: #ffc94d22; color: var(--yellow); }
+.ps-alert { background: #ff4d6d22; color: var(--red); animation: blink .8s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+.anomaly-chart-wrap { margin-top: 14px; }
+
+/* ── MAINTENANCE ── */
+.equip-card { background: var(--surface2); border-radius: 10px; padding: 14px; border: 1px solid var(--border); margin-bottom: 10px; }
+.equip-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.equip-name { font-size: 13px; font-weight: 700; }
+.equip-location { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.risk-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.risk-high { background:#ff4d6d22;color:var(--red);border:1px solid #ff4d6d55; }
+.risk-med { background:#ffc94d22;color:var(--yellow);border:1px solid #ffc94d55; }
+.risk-low { background:#00ff9d22;color:var(--green);border:1px solid #00ff9d55; }
+.sensor-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.sensor-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 10px; }
+.sensor-chip span { font-weight: 700; }
+.predict-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.predict-fill { height: 100%; border-radius: 3px; }
+
+/* ── NUDGES ── */
+.nudge-stream { display: flex; flex-direction: column; gap: 8px; }
+.nudge-item { background: var(--surface2); border-radius: 10px; padding: 12px 14px; border: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-start; animation: fadeUp .4s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.nudge-icon { font-size: 22px; }
+.nudge-body { flex: 1; }
+.nudge-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+.nudge-msg { font-size: 11px; color: var(--muted); line-height: 1.5; }
+.nudge-meta { display: flex; gap: 8px; margin-top: 5px; }
+.nudge-tag { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2px 8px; font-size: 10px; }
+.nudge-time { font-size: 10px; color: var(--muted); margin-left: auto; }
+
+/* ── EDGE AI ── */
+.edge-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(280px,1fr)); gap: 12px; }
+.edge-node { background: var(--surface2); border-radius: 10px; padding: 14px; border: 1px solid var(--border); }
+.edge-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.edge-name { font-size: 12px; font-weight: 700; }
+.edge-hw { font-size: 10px; color: var(--muted); }
+.edge-status { width: 8px; height: 8px; border-radius: 50%; }
+.es-active { background: var(--green); animation: pulse 1.5s infinite; }
+.es-idle { background: var(--yellow); }
+.model-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.model-name { font-size: 11px; flex: 1; }
+.model-bar-track { width: 80px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.model-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg,var(--cyan),var(--purple)); transition: width .5s; }
+.model-fps { font-size: 10px; color: var(--cyan); width: 40px; text-align: right; }
+.inference-log { background: #03050a; border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 10px; font-family: monospace; color: #4a8; height: 64px; overflow: hidden; }
+.inf-line { margin-bottom: 2px; }
+
+/* ── COPILOT ── */
+.copilot-wrap { display: flex; flex-direction: column; height: 520px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; background: var(--surface); }
+.copilot-msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; font-size: 12px; line-height: 1.6; }
+.msg.user { align-self: flex-end; background: linear-gradient(135deg,#1a3a6b,#0d2040); border: 1px solid #1e3a6a; }
+.msg.bot { align-self: flex-start; background: var(--surface2); border: 1px solid var(--border); }
+.bot-lbl { font-size: 10px; color: var(--cyan); font-weight: 700; margin-bottom: 4px; }
+.quick-btns { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid var(--border); }
+.quick-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 10px; font-size: 10px; color: var(--muted); cursor: pointer; transition: all .2s; }
+.quick-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.cop-input { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.cop-input input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 12px; outline: none; }
+.cop-input input:focus { border-color: var(--cyan); }
+.cop-input button { background: linear-gradient(135deg,var(--cyan),var(--purple)); border: none; border-radius: 8px; padding: 8px 16px; color: #000; font-weight: 700; font-size: 12px; cursor: pointer; }
+
+/* ── STUDENT VIEW ── */
+.student-wrap { max-width: 480px; margin: 0 auto; }
+.student-header { background: linear-gradient(135deg,#0d1e3d,#1a1a3a); border-radius: 14px; padding: 20px; margin-bottom: 14px; text-align: center; }
+.student-greeting { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+.student-sub { font-size: 12px; color: var(--muted); }
+.notification-item { background: var(--surface2); border-radius: 10px; padding: 12px 14px; border-left: 3px solid; margin-bottom: 8px; display: flex; gap: 10px; }
+.notif-icon { font-size: 20px; }
+.notif-body { flex: 1; }
+.notif-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+.notif-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+.notif-time { font-size: 10px; color: var(--muted); }
+.shuttle-card-s { background: var(--surface2); border-radius: 10px; padding: 14px; border: 1px solid var(--border); margin-bottom: 8px; }
+.shuttle-eta-big { font-size: 28px; font-weight: 900; color: var(--cyan); }
+
+/* ── TOOLTIP ── */
+#tooltip { position: fixed; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 11px; pointer-events: none; z-index: 999; display: none; line-height: 1.6; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* page section header */
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.page-title { font-size: 16px; font-weight: 800; }
+.page-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.status-pill { font-size: 10px; padding: 4px 10px; border-radius: 20px; font-weight: 700; }
+.sp-ok { background:#00ff9d22;color:var(--green);border:1px solid #00ff9d55; }
+.sp-warn { background:#ffc94d22;color:var(--yellow);border:1px solid #ffc94d55; }
+.sp-alert { background:#ff4d6d22;color:var(--red);border:1px solid #ff4d6d55; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ LOGIN ══════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🧠 CampusNerve</div>
+    <div class="login-sub">AI-Powered Smart Campus Platform</div>
+    <div class="role-picker">
+      <div class="role-btn selected" id="role-admin" onclick="selectRole('admin')">🏛️ Admin<br><span style="font-size:9px;font-weight:400">Facilities Manager</span></div>
+      <div class="role-btn" id="role-student" onclick="selectRole('student')">🎓 Student<br><span style="font-size:9px;font-weight:400">Campus User</span></div>
+    </div>
+    <input class="login-field" type="text" id="login-user" placeholder="Username" value="admin@campus.edu">
+    <input class="login-field" type="password" id="login-pass" placeholder="Password" value="••••••••">
+    <button class="login-btn" onclick="doLogin()">Sign In to CampusNerve →</button>
+    <div class="demo-hint">Demo: <span onclick="selectRole('admin');doLogin()">Admin</span> or <span onclick="selectRole('student');doLogin()">Student</span> — click to auto-login</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ APP ══════════════════════════════ -->
+<div id="app">
+  <header>
+    <div class="logo">🧠 CampusNerve</div>
+    <div class="header-right">
+      <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+      <div id="htime" style="font-size:11px;color:var(--muted)"></div>
+      <div class="role-badge" id="role-display">Admin</div>
+      <div class="logout-btn" onclick="logout()">← Logout</div>
+    </div>
+  </header>
+
+  <div class="body-wrap">
+    <!-- SIDENAV (admin only) -->
+    <div class="sidenav" id="sidenav">
+      <div class="nav-item active" onclick="showPanel('twin')" data-p="twin">🏫<div class="nav-tooltip">Digital Twin</div></div>
+      <div class="nav-item" onclick="showPanel('heatmap')" data-p="heatmap">🌡️<div class="nav-tooltip">Space Heatmap</div></div>
+      <div class="nav-item" onclick="showPanel('water')" data-p="water">💧<div class="nav-tooltip">Water & Leaks</div></div>
+      <div class="nav-item" onclick="showPanel('maint')" data-p="maint">🔧<div class="nav-tooltip">Maintenance</div></div>
+      <div class="nav-item" onclick="showPanel('nudges')" data-p="nudges">📣<div class="nav-tooltip">Nudges</div></div>
+      <div class="nav-item" onclick="showPanel('edge')" data-p="edge">⚡<div class="nav-tooltip">Edge AI</div></div>
+      <div class="nav-item" onclick="showPanel('copilot')" data-p="copilot">💬<div class="nav-tooltip">Copilot</div></div>
+    </div>
+
+    <div class="main-area" id="main-area">
+
+      <!-- ── DIGITAL TWIN ── -->
+      <div class="panel active" id="panel-twin">
+        <div class="page-header">
+          <div><div class="page-title">🏫 Campus Digital Twin</div><div class="page-sub">Live sensor state — hover buildings for details</div></div>
+          <div class="grid-4" style="gap:8px">
+            <div class="metric" style="padding:10px 12px"><div class="metric-label">Footfall</div><div class="metric-val c" id="m-footfall" style="font-size:18px">—</div></div>
+            <div class="metric" style="padding:10px 12px"><div class="metric-label">Energy</div><div class="metric-val y" id="m-energy" style="font-size:18px">—</div></div>
+            <div class="metric" style="padding:10px 12px"><div class="metric-label">Water</div><div class="metric-val g" id="m-water" style="font-size:18px">—</div></div>
+            <div class="metric" style="padding:10px 12px"><div class="metric-label">Alerts</div><div class="metric-val r" id="m-alerts" style="font-size:18px">0</div></div>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:14px">
+          <div>
+            <canvas id="twin-canvas" height="420"></canvas>
+            <div class="legend-row">
+              <div class="leg-item"><div class="leg-dot" style="background:#00ff9d"></div>Low</div>
+              <div class="leg-item"><div class="leg-dot" style="background:#ffc94d"></div>Medium</div>
+              <div class="leg-item"><div class="leg-dot" style="background:#ff4d6d"></div>High/Alert</div>
+              <div class="leg-item"><div class="leg-dot" style="background:#00d4ff"></div>Shuttle</div>
+              <div class="leg-item"><div class="leg-dot" style="background:#a855f7"></div>Waste Bin</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="card" style="flex:1">
+              <div class="card-title">🚨 Live Alerts</div>
+              <div id="alert-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">🤖 AI Recommendations</div>
+              <div id="ai-recs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── HEATMAP ── -->
+      <div class="panel" id="panel-heatmap">
+        <div class="page-header">
+          <div><div class="page-title">🌡️ Space Utilisation Heatmap</div><div class="page-sub">Real-time occupancy density across campus zones</div></div>
+          <div class="status-pill sp-ok">48 sensors active</div>
+        </div>
+        <div class="grid-2" style="gap:14px">
+          <div>
+            <canvas id="heatmap-canvas" height="420"></canvas>
+            <div class="legend-row" style="margin-top:8px;justify-content:center">
+              <div style="display:flex;align-items:center;gap:6px;font-size:10px">
+                <div style="width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#06080f,#0a3a2a,#ffc94d,#ff4d6d)"></div>
+                <span style="color:var(--muted)">Empty → Full</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="card">
+              <div class="card-title">📊 Zone Occupancy Breakdown</div>
+              <canvas id="chart-heatmap" height="180"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title">📅 Peak Hours Prediction</div>
+              <div id="peak-predictions" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── WATER ── -->
+      <div class="panel" id="panel-water">
+        <div class="page-header">
+          <div><div class="page-title">💧 Water Management & Leak Detection</div><div class="page-sub">Real-time flow monitoring · AI anomaly detection</div></div>
+          <div id="water-status-pill" class="status-pill sp-ok">All Normal</div>
+        </div>
+        <div class="grid-2" style="gap:14px">
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-title">🔌 Pipe Sensor Network</div>
+              <div id="pipe-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">📈 Flow Rate History (L/h)</div>
+              <canvas id="chart-water-flow" height="160"></canvas>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="grid-2" style="gap:10px">
+              <div class="metric"><div class="metric-label">Total Flow</div><div class="metric-val c" id="w-total">—</div><div class="metric-sub g">Normal range</div></div>
+              <div class="metric"><div class="metric-label">Leak Events</div><div class="metric-val" id="w-leaks">0</div><div class="metric-sub" style="color:var(--muted)">Last 24h</div></div>
+              <div class="metric"><div class="metric-label">Water Saved</div><div class="metric-val g">2,340L</div><div class="metric-sub" style="color:var(--muted)">This week</div></div>
+              <div class="metric"><div class="metric-label">Anomaly Score</div><div class="metric-val y" id="w-anomaly">—</div><div class="metric-sub" style="color:var(--muted)">Isolation Forest</div></div>
+            </div>
+            <div class="card" style="flex:1">
+              <div class="card-title">🧠 Anomaly Detection Log</div>
+              <div id="anomaly-log" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">📊 Anomaly Score Timeline</div>
+              <canvas id="chart-anomaly" height="130"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── MAINTENANCE ── -->
+      <div class="panel" id="panel-maint">
+        <div class="page-header">
+          <div><div class="page-title">🔧 Predictive Maintenance</div><div class="page-sub">Equipment health monitoring · Failure prediction</div></div>
+          <div class="status-pill sp-warn">2 High Risk</div>
+        </div>
+        <div class="grid-2" style="gap:14px">
+          <div id="equip-list"></div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="card">
+              <div class="card-title">📊 Failure Risk Overview</div>
+              <canvas id="chart-maint" height="180"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title">📋 Maintenance Schedule</div>
+              <div id="maint-schedule" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── NUDGES ── -->
+      <div class="panel" id="panel-nudges">
+        <div class="page-header">
+          <div><div class="page-title">📣 Safe Mobility Nudges</div><div class="page-sub">AI-generated real-time notifications to students</div></div>
+          <div class="status-pill sp-ok" id="nudge-count">0 sent today</div>
+        </div>
+        <div class="grid-2" style="gap:14px">
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-title">📱 Live Notification Feed</div>
+              <div id="nudge-stream" class="nudge-stream"></div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="grid-2" style="gap:10px">
+              <div class="metric"><div class="metric-label">Nudges Sent</div><div class="metric-val c" id="n-sent">0</div><div class="metric-sub g">Today</div></div>
+              <div class="metric"><div class="metric-label">Avg Response</div><div class="metric-val g">73%</div><div class="metric-sub" style="color:var(--muted)">Acted on nudge</div></div>
+              <div class="metric"><div class="metric-label">Crowd Avoided</div><div class="metric-val y" id="n-crowd">0</div><div class="metric-sub" style="color:var(--muted)">People rerouted</div></div>
+              <div class="metric"><div class="metric-label">Safety Score</div><div class="metric-val p">94</div><div class="metric-sub" style="color:var(--muted)">/100</div></div>
+            </div>
+            <div class="card">
+              <div class="card-title">📊 Nudge Categories</div>
+              <canvas id="chart-nudge" height="160"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title">🕐 Send Custom Nudge</div>
+              <textarea id="nudge-custom" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font-size:12px;resize:none;outline:none;margin-bottom:8px" rows="3" placeholder="Type a campus-wide nudge message..."></textarea>
+              <button onclick="sendCustomNudge()" style="background:linear-gradient(135deg,var(--cyan),var(--purple));border:none;border-radius:8px;padding:8px 16px;color:#000;font-weight:700;font-size:12px;cursor:pointer">📣 Broadcast Nudge</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── EDGE AI ── -->
+      <div class="panel" id="panel-edge">
+        <div class="page-header">
+          <div><div class="page-title">⚡ Edge AI Simulation</div><div class="page-sub">On-device model inference · No data leaves campus</div></div>
+          <div class="status-pill sp-ok">6 nodes active</div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div class="grid-4" style="gap:10px">
+            <div class="metric"><div class="metric-label">Total Inferences</div><div class="metric-val c" id="e-infer">0</div><div class="metric-sub g">Today</div></div>
+            <div class="metric"><div class="metric-label">Avg Latency</div><div class="metric-val g">14ms</div><div class="metric-sub" style="color:var(--muted)">Edge vs 340ms cloud</div></div>
+            <div class="metric"><div class="metric-label">Data Saved</div><div class="metric-val y">94%</div><div class="metric-sub" style="color:var(--muted)">Not sent to cloud</div></div>
+            <div class="metric"><div class="metric-label">Privacy Score</div><div class="metric-val p">A+</div><div class="metric-sub" style="color:var(--muted)">No PII exposed</div></div>
+          </div>
+        </div>
+        <div class="edge-grid" id="edge-grid"></div>
+        <div class="card" style="margin-top:14px">
+          <div class="card-title">📊 Inference Throughput (inferences/sec)</div>
+          <canvas id="chart-edge" height="130"></canvas>
+        </div>
+      </div>
+
+      <!-- ── COPILOT ── -->
+      <div class="panel" id="panel-copilot">
+        <div class="page-header">
+          <div><div class="page-title">💬 Campus Copilot</div><div class="page-sub">LLM with live sensor data · Ask anything</div></div>
+        </div>
+        <div class="copilot-wrap">
+          <div class="copilot-msgs" id="cop-msgs">
+            <div class="msg bot"><div class="bot-lbl">🧠 CAMPUS COPILOT</div>Hello! I have live access to all 48 campus sensors. Ask me about occupancy, waste, energy, water, shuttles, maintenance, or safety.</div>
+          </div>
+          <div class="quick-btns">
+            <button class="quick-btn" onclick="askCop('Which zones are overcrowded?')">Overcrowded zones?</button>
+            <button class="quick-btn" onclick="askCop('Any water leaks detected?')">Water leaks?</button>
+            <button class="quick-btn" onclick="askCop('Which equipment needs maintenance?')">Maintenance alerts?</button>
+            <button class="quick-btn" onclick="askCop('What is the next shuttle ETA?')">Shuttle ETA?</button>
+            <button class="quick-btn" onclick="askCop('Summarize campus health right now')">Campus summary?</button>
+          </div>
+          <div class="cop-input">
+            <input type="text" id="cop-in" placeholder="Ask about your campus..." onkeydown="if(event.key==='Enter')sendCop()">
+            <button onclick="sendCop()">Ask →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STUDENT VIEW ── -->
+      <div class="panel" id="panel-student">
+        <div class="student-wrap">
+          <div class="student-header">
+            <div class="student-greeting">Good morning, Arjun 👋</div>
+            <div class="student-sub">Here's your smart campus update</div>
+          </div>
+
+          <div class="card" style="margin-bottom:12px">
+            <div class="card-title">🚌 Your Next Shuttle</div>
+            <div id="student-shuttle"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:12px">
+            <div class="card-title">📱 Safety Nudges for You</div>
+            <div id="student-nudges"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:12px">
+            <div class="card-title">🪑 Room Availability</div>
+            <div id="student-rooms"></div>
+          </div>
+
+          <div class="copilot-wrap" style="height:300px">
+            <div class="copilot-msgs" id="cop-msgs-s">
+              <div class="msg bot"><div class="bot-lbl">🧠 ASK CAMPUS</div>Hi Arjun! Ask me where to sit, next shuttle times, or which cafeteria is less crowded.</div>
+            </div>
+            <div class="cop-input">
+              <input type="text" id="cop-in-s" placeholder="Ask about campus..." onkeydown="if(event.key==='Enter')sendCopS()">
+              <button onclick="sendCopS()">Ask →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+
+// ════════════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════════════
+let currentRole = 'admin';
+let tick = 0;
+let nudgeCount = 0, nudgeCrowdRerouted = 0, totalInferences = 0;
+const charts = {};
+
+const zones = [
+  { name:'Main Library', x:100,y:80, w:150,h:90, occ:0, cap:300, type:'lib' },
+  { name:'Cafeteria', x:310,y:70, w:120,h:80, occ:0, cap:250, type:'cafe' },
+  { name:'Eng Block A', x:100,y:210, w:110,h:100, occ:0, cap:200, type:'eng' },
+  { name:'Eng Block B', x:240,y:210, w:110,h:100, occ:0, cap:200, type:'eng' },
+  { name:'Sports', x:400,y:185, w:140,h:120, occ:0, cap:400, type:'sport' },
+  { name:'Admin', x:310,y:345, w:100,h:75, occ:0, cap:150, type:'admin' },
+  { name:'Main Gate', x:40,y:345, w:55,h:50, occ:0, cap:80, type:'gate' },
+  { name:'Parking', x:465,y:345, w:90,h:60, occ:0, cap:120, type:'park' },
+];
+const bins = [
+  {name:'Lib North',x:262,y:95,fill:30},{name:'Café East',x:440,y:90,fill:75},
+  {name:'Eng Plaza',x:220,y:200,fill:20},{name:'Sports Gate',x:550,y:230,fill:88},
+  {name:'Admin West',x:300,y:340,fill:50},{name:'Main Gate',x:70,y:340,fill:40},
+];
+const pipes = [
+  {name:'Main Supply — Block A',flow:0,base:420,status:'normal'},
+  {name:'Cafeteria Water Line',flow:0,base:280,status:'normal'},
+  {name:'Sports Complex',flow:0,base:190,status:'normal'},
+  {name:'Library Restrooms',flow:0,base:150,status:'normal'},
+  {name:'Irrigation System',flow:0,base:320,status:'normal'},
+];
+const equipment = [
+  {name:'Lab 3 Centrifuge',loc:'Engineering Block A',risk:87,vibration:0,temp:0,riskLevel:'high'},
+  {name:'HVAC Unit — Block B',loc:'Engineering Block B',risk:54,vibration:0,temp:0,riskLevel:'med'},
+  {name:'Projector — Hall 2',loc:'Admin Block',risk:23,vibration:0,temp:0,riskLevel:'low'},
+  {name:'Server Room AC',loc:'Main Library',risk:41,vibration:0,temp:0,riskLevel:'med'},
+  {name:'Water Heater',loc:'Cafeteria',risk:62,vibration:0,temp:0,riskLevel:'med'},
+  {name:'Lab 7 Autoclave',loc:'Engineering Block B',risk:15,vibration:0,temp:0,riskLevel:'low'},
+];
+const shuttles = [
+  {name:'S1 Red',route:'Gate → Library → Cafeteria',progress:0,speed:.0028,pax:0,cap:40,eta:0,status:'running'},
+  {name:'S2 Blue',route:'Eng → Admin → Gate',progress:.5,speed:.0022,pax:0,cap:35,eta:0,status:'running'},
+  {name:'S3 Green',route:'Sports → Library → Eng',progress:.25,speed:.0018,pax:0,cap:45,eta:0,status:'delayed'},
+];
+const shutPaths=[
+  [{x:68,y:370},{x:175,y:125},{x:370,y:110},{x:175,y:125}],
+  [{x:155,y:260},{x:360,y:382},{x:68,y:370},{x:155,y:260}],
+  [{x:470,y:245},{x:175,y:125},{x:155,y:260},{x:470,y:245}],
+];
+const edgeNodes = [
+  {name:'Vision Node — Library Gate',hw:'Raspberry Pi 4',model:'YOLOv8-nano',fps:0,conf:0,active:true,log:[]},
+  {name:'Vision Node — Cafeteria',hw:'Raspberry Pi 4',model:'YOLOv8-nano',fps:0,conf:0,active:true,log:[]},
+  {name:'Anomaly Detector — Water',hw:'ESP32 + MQTT',model:'Isolation Forest',fps:0,conf:0,active:true,log:[]},
+  {name:'Crowd Estimator — Sports',hw:'Jetson Nano',model:'MobileNetV3',fps:0,conf:0,active:true,log:[]},
+  {name:'Waste Fill Predictor',hw:'Raspberry Pi Zero',model:'Linear Regression',fps:0,conf:0,active:true,log:[]},
+  {name:'Maintenance Sensor — Lab',hw:'Arduino + BLE',model:'Z-Score Detector',fps:0,conf:0,active:false,log:[]},
+];
+
+const nudgeTemplates = [
+  {icon:'🚶',title:'Route Suggestion',msg:'Main Gate is crowded. Use East Gate to save ~4 minutes.',tags:['Mobility','Auto']},
+  {icon:'🚌',title:'Shuttle Alert',msg:'S1 Red Line arriving at Library Stop in 3 minutes — 12 seats available.',tags:['Shuttle','Realtime']},
+  {icon:'🍽️',title:'Cafeteria Tip',msg:'Main Cafeteria at 90% capacity. Block B café has seating available.',tags:['Space','Crowd']},
+  {icon:'⚡',title:'Eco Nudge',msg:'Lab computers in Eng Block B left on overnight. Please switch off after use.',tags:['Energy','Eco']},
+  {icon:'🪑',title:'Room Available',msg:'Seminar Room 204 is free for the next 2 hours. Book via the app.',tags:['Space','Study']},
+  {icon:'🌧️',title:'Weather Alert',msg:'Rain expected at 3 PM. Indoor route via Library connector recommended.',tags:['Safety','Weather']},
+  {icon:'🎯',title:'Event Crowd',msg:'Fest registration causes crowd near Admin. Expected to clear in 20 min.',tags:['Event','Crowd']},
+  {icon:'💧',title:'Water Notice',msg:'Restrooms in Block A under maintenance. Use Block B facilities.',tags:['Facilities']},
+];
+
+const anomalyLog = [];
+let waterLeaks = 0;
+
+// ════════════════════════════════════════════════════════════════════
+// LOGIN
+// ════════════════════════════════════════════════════════════════════
+function selectRole(r) {
+  currentRole = r;
+  document.getElementById('role-admin').classList.toggle('selected', r==='admin');
+  document.getElementById('role-student').classList.toggle('selected', r==='student');
+  document.getElementById('login-user').value = r==='admin'?'admin@campus.edu':'student@campus.edu';
+}
+function doLogin() {
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  document.getElementById('role-display').textContent = currentRole==='admin'?'🏛️ Admin':'🎓 Student';
+  document.getElementById('sidenav').style.display = currentRole==='admin'?'flex':'none';
+  if (currentRole==='student') {
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    showPanel('student');
+  } else {
+    showPanel('twin');
+  }
+  setTimeout(bootstrap, 100);
+}
+function logout() {
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+}
+
+// ════════════════════════════════════════════════════════════════════
+// PANEL SWITCHING
+// ════════════════════════════════════════════════════════════════════
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{ n.classList.toggle('active', n.dataset.p===id); });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════════════════════════
+const rand=(a,b)=>a+Math.random()*(b-a);
+const randInt=(a,b)=>Math.floor(rand(a,b));
+function lerp(a,b,t){return a+(b-a)*t;}
+function getPathPos(pi,p){
+  const path=shutPaths[pi],n=path.length-1;
+  const seg=Math.floor(p*n),t=(p*n)-seg;
+  const f=path[Math.min(seg,path.length-2)],to=path[Math.min(seg+1,path.length-1)];
+  return{x:lerp(f.x,to.x,t),y:lerp(f.y,to.y,t)};
+}
+function occColor(pct){
+  if(pct<.5)return`rgba(0,255,157,${.25+pct*.4})`;
+  if(pct<.8)return`rgba(255,201,77,${.35+pct*.3})`;
+  return`rgba(255,77,109,${.55+pct*.3})`;
+}
+function occBorder(pct){return pct<.5?'#00ff9d':pct<.8?'#ffc94d':'#ff4d6d';}
+function now12(){return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});}
+
+// ════════════════════════════════════════════════════════════════════
+// CHARTS
+// ════════════════════════════════════════════════════════════════════
+const chartOpts=(color)=>({
+  responsive:true, maintainAspectRatio:true,
+  plugins:{legend:{display:false}},
+  scales:{
+    x:{grid:{color:'#1e2a4522'},ticks:{color:'#4a6080',font:{size:9}}},
+    y:{grid:{color:'#1e2a4522'},ticks:{color:'#4a6080',font:{size:9}}}
+  },
+  animation:{duration:300}
+});
+function lineChart(id,color,data,labels){
+  const c=document.getElementById(id);if(!c)return null;
+  return new Chart(c,{type:'line',data:{labels:labels||[],datasets:[{data:data||[],borderColor:color,backgroundColor:color+'18',borderWidth:2,fill:true,tension:.4,pointRadius:0}]},options:chartOpts(color)});
+}
+function barChart(id,color,data,labels){
+  const c=document.getElementById(id);if(!c)return null;
+  return new Chart(c,{type:'bar',data:{labels:labels||[],datasets:[{data:data||[],backgroundColor:color+'88',borderColor:color,borderWidth:1,borderRadius:4}]},options:chartOpts(color)});
+}
+function horizBarChart(id,data,labels,colors){
+  const c=document.getElementById(id);if(!c)return null;
+  return new Chart(c,{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:4}]},options:{...chartOpts(),indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'#1e2a4522'},ticks:{color:'#4a6080',font:{size:9}}},y:{grid:{display:false},ticks:{color:'#c8d8f0',font:{size:9}}}}}});
+}
+function doughnutChart(id,data,labels,colors){
+  const c=document.getElementById(id);if(!c)return null;
+  return new Chart(c,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{position:'right',labels:{color:'#7a9ab0',font:{size:10},boxWidth:12}}}}});
+}
+
+// ════════════════════════════════════════════════════════════════════
+// DIGITAL TWIN
+// ════════════════════════════════════════════════════════════════════
+const canvas=document.getElementById('twin-canvas');
+const ctx=canvas.getContext('2d');
+let hoveredZone=null;
+
+function drawTwin(){
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='#12182a';ctx.lineWidth=.5;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // roads
+  [[68,370,570,370],[68,200,68,370],[68,200,570,200],[570,200,570,370]].forEach(r=>{
+    ctx.strokeStyle='#1e2a45';ctx.lineWidth=14;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(r[0],r[1]);ctx.lineTo(r[2],r[3]);ctx.stroke();
+    ctx.strokeStyle='#ffffff06';ctx.lineWidth=1;ctx.setLineDash([8,8]);
+    ctx.beginPath();ctx.moveTo(r[0],r[1]);ctx.lineTo(r[2],r[3]);ctx.stroke();
+    ctx.setLineDash([]);
+  });
+  // zones
+  zones.forEach((z,i)=>{
+    const pct=z.occ/z.cap;
+    ctx.save();
+    ctx.shadowColor=occBorder(pct);ctx.shadowBlur=14;
+    ctx.fillStyle=occColor(pct);ctx.strokeStyle=occBorder(pct);ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.roundRect(z.x,z.y,z.w,z.h,6);ctx.fill();ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='#c8d8f0';ctx.font='bold 11px Segoe UI';ctx.textAlign='center';
+    ctx.fillText(z.name,z.x+z.w/2,z.y+z.h/2-6);
+    ctx.fillStyle='#7a9ab0';ctx.font='10px Segoe UI';
+    ctx.fillText(`${z.occ}/${z.cap}`,z.x+z.w/2,z.y+z.h/2+8);
+    const bw=z.w-18,bx=z.x+9,by=z.y+z.h-10;
+    ctx.fillStyle='#ffffff10';ctx.beginPath();ctx.roundRect(bx,by,bw,4,2);ctx.fill();
+    ctx.fillStyle=occBorder(pct);ctx.beginPath();ctx.roundRect(bx,by,bw*pct,4,2);ctx.fill();
+    if(i===hoveredZone){ctx.strokeStyle='#ffffff44';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.roundRect(z.x-2,z.y-2,z.w+4,z.h+4,8);ctx.stroke();ctx.setLineDash([]);}
+  });
+  // bins
+  bins.forEach(b=>{
+    const pct=b.fill/100,c=pct>.8?'#ff4d6d':pct>.5?'#ffc94d':'#a855f7';
+    ctx.save();ctx.shadowColor=c;ctx.shadowBlur=8;
+    ctx.fillStyle=c+'44';ctx.strokeStyle=c;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(b.x,b.y,7,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='#fff';ctx.font='7px Segoe UI';ctx.textAlign='center';ctx.fillText('🗑',b.x,b.y+3);
+  });
+  // shuttles
+  shuttles.forEach((s,i)=>{
+    const pos=getPathPos(i,s.progress);s.x=pos.x;s.y=pos.y;
+    const c=i===0?'#ff4d6d':i===1?'#00d4ff':'#00ff9d';
+    ctx.save();ctx.shadowColor=c;ctx.shadowBlur=16;
+    ctx.fillStyle=c;ctx.beginPath();ctx.arc(s.x,s.y,8,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='#000';ctx.font='8px Segoe UI';ctx.textAlign='center';ctx.fillText('🚌',s.x,s.y+3);
+  });
+}
+
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect(),sx=canvas.width/r.width,sy=canvas.height/r.height;
+  const mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sy;
+  const tip=document.getElementById('tooltip');
+  let found=false;
+  zones.forEach((z,i)=>{
+    if(mx>=z.x&&mx<=z.x+z.w&&my>=z.y&&my<=z.y+z.h){
+      hoveredZone=i;const pct=Math.round(z.occ/z.cap*100);
+      tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-10)+'px';
+      const st=pct>80?`<span style="color:#ff4d6d">⚠️ Crowded`:pct>50?`<span style="color:#ffc94d">🟡 Moderate`:`<span style="color:#00ff9d">✅ Normal`;
+      tip.innerHTML=`<strong style="color:#00d4ff">${z.name}</strong><br>Occupancy: ${z.occ}/${z.cap} (${pct}%)<br>Status: ${st}</span>`;
+      found=true;
+    }
+  });
+  if(!found){hoveredZone=null;tip.style.display='none';}
+});
+canvas.addEventListener('mouseleave',()=>{hoveredZone=null;document.getElementById('tooltip').style.display='none';});
+function resizeCanvas(){canvas.width=canvas.offsetWidth;}
+window.addEventListener('resize',resizeCanvas);
+
+// ════════════════════════════════════════════════════════════════════
+// HEATMAP
+// ════════════════════════════════════════════════════════════════════
+const hmCanvas=document.getElementById('heatmap-canvas');
+const hmCtx=hmCanvas.getContext('2d');
+
+function heatColor(pct){
+  const r=Math.round(lerp(6,255,pct));
+  const g=Math.round(lerp(8,pct<.5?200:50,pct));
+  const b=Math.round(lerp(15,50,pct));
+  return`rgba(${r},${g},${b},${.5+pct*.5})`;
+}
+
+function drawHeatmap(){
+  const W=hmCanvas.width,H=hmCanvas.height;
+  hmCtx.clearRect(0,0,W,H);
+  // dark bg
+  hmCtx.fillStyle='#06080f';hmCtx.fillRect(0,0,W,H);
+  // draw heat blobs per zone
+  zones.forEach(z=>{
+    const pct=z.occ/z.cap;
+    const cx=z.x+z.w/2,cy=z.y+z.h/2;
+    const r=Math.max(z.w,z.h)*0.8;
+    const grad=hmCtx.createRadialGradient(cx,cy,0,cx,cy,r);
+    const c=heatColor(pct);
+    grad.addColorStop(0,c);
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    hmCtx.fillStyle=grad;
+    hmCtx.beginPath();hmCtx.arc(cx,cy,r,0,Math.PI*2);hmCtx.fill();
+  });
+  // zone labels
+  zones.forEach(z=>{
+    const pct=z.occ/z.cap;
+    hmCtx.fillStyle='#ffffffcc';hmCtx.font='bold 10px Segoe UI';hmCtx.textAlign='center';
+    hmCtx.fillText(z.name,z.x+z.w/2,z.y+z.h/2);
+    hmCtx.fillStyle='#ffffff88';hmCtx.font='9px Segoe UI';
+    hmCtx.fillText(Math.round(pct*100)+'%',z.x+z.w/2,z.y+z.h/2+14);
+  });
+}
+function resizeHM(){hmCanvas.width=hmCanvas.offsetWidth;}
+window.addEventListener('resize',resizeHM);
+
+// ════════════════════════════════════════════════════════════════════
+// ALERTS
+// ════════════════════════════════════════════════════════════════════
+const alertPool=[
+  {type:'critical',title:'🚨 Bin Overflow Risk',msg:'Sports Gate bin at 88% — route crew now'},
+  {type:'warn',title:'⚠️ High Occupancy',msg:'Library at 92% — nudge sent to students'},
+  {type:'warn',title:'⚠️ Shuttle Delay',msg:'S3 Green Line delayed ~3 min'},
+  {type:'info',title:'💡 Energy Spike',msg:'Eng Block A 40% above baseline'},
+  {type:'ok',title:'✅ Water Normal',msg:'All pipe sensors within range'},
+  {type:'info',title:'📍 Crowd Predicted',msg:'Library footfall spike in ~20 min'},
+  {type:'critical',title:'🔧 Maintenance Alert',msg:'Lab centrifuge vibration anomaly'},
+  {type:'ok',title:'✅ Pickup Done',msg:'Lib North emptied — route updated'},
+];
+let alerts=[],alertIdx=0;
+function pushAlert(){
+  const a=alertPool[alertIdx%alertPool.length];alertIdx++;
+  alerts.unshift({...a,time:now12()});
+  if(alerts.length>6)alerts.pop();
+  const el=document.getElementById('alert-list');
+  if(el)el.innerHTML=alerts.map(al=>`<div class="alert-item al-${al.type}"><div class="al-title">${al.title}</div><div style="font-size:11px">${al.msg}</div><div class="al-time">${al.time}</div></div>`).join('');
+  document.getElementById('m-alerts').textContent=alerts.filter(a=>a.type==='critical'||a.type==='warn').length;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// AI RECS
+// ════════════════════════════════════════════════════════════════════
+const recs=[
+  '🚌 Add 1 run on Red Line — demand peaks in 25 min',
+  '🗑️ Reroute crew: skip Sports Gate, prioritize Café East',
+  '💡 Dim Eng Block B lights — 12% occupancy',
+  '📣 Nudge sent to 62 students: "Use Gate B"',
+  '🔧 Schedule Lab 3 centrifuge service by Friday',
+];
+function renderRecs(){
+  const el=document.getElementById('ai-recs');
+  if(el)el.innerHTML=recs.map(r=>`<div style="background:var(--surface2);border-radius:7px;padding:8px 10px;border:1px solid var(--border);font-size:11px;margin-bottom:6px">${r}</div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// WATER
+// ════════════════════════════════════════════════════════════════════
+let waterFlowHistory=Array.from({length:20},()=>randInt(1000,1800));
+let anomalyScoreHistory=Array.from({length:20},()=>rand(.05,.25));
+
+function updateWater(){
+  pipes.forEach(p=>{
+    const spike=Math.random()<.04;
+    p.flow=Math.round(p.base+rand(-40,40)+(spike?rand(200,400):0));
+    const ratio=p.flow/p.base;
+    p.status=ratio>1.6?'alert':ratio>1.25?'warn':'normal';
+    if(p.status==='alert'&&Math.random()<.3){
+      waterLeaks++;
+      const score=rand(.7,1.0);
+      anomalyScoreHistory.push(score);
+      anomalyLog.unshift({pipe:p.name,score:score.toFixed(2),time:now12(),flow:p.flow});
+      if(anomalyLog.length>6)anomalyLog.pop();
+    } else {
+      anomalyScoreHistory.push(rand(.05,.3));
+    }
+  });
+  if(anomalyScoreHistory.length>20)anomalyScoreHistory=anomalyScoreHistory.slice(-20);
+  const totalFlow=pipes.reduce((a,p)=>a+p.flow,0);
+  waterFlowHistory.push(totalFlow);
+  if(waterFlowHistory.length>20)waterFlowHistory=waterFlowHistory.slice(-20);
+
+  const wEl=document.getElementById('w-total');if(wEl)wEl.textContent=totalFlow+' L/h';
+  const wlEl=document.getElementById('w-leaks');if(wlEl)wlEl.textContent=waterLeaks;
+  const waEl=document.getElementById('w-anomaly');
+  const maxScore=Math.max(...anomalyScoreHistory);
+  if(waEl){waEl.textContent=maxScore.toFixed(2);waEl.className='metric-val '+(maxScore>.6?'r':maxScore>.3?'y':'g');}
+
+  const hasCritical=pipes.some(p=>p.status==='alert');
+  const hasWarn=pipes.some(p=>p.status==='warn');
+  const spEl=document.getElementById('water-status-pill');
+  if(spEl){spEl.className='status-pill '+(hasCritical?'sp-alert':hasWarn?'sp-warn':'sp-ok');spEl.textContent=hasCritical?'⚠️ Leak Detected':hasWarn?'Monitor Flow':'All Normal';}
+
+  const pl=document.getElementById('pipe-list');
+  if(pl)pl.innerHTML=pipes.map(p=>`<div class="pipe-row">
+    <div class="pipe-icon">💧</div>
+    <div class="pipe-info"><div class="pipe-name">${p.name}</div><div class="pipe-val">Flow: ${p.flow} L/h · Base: ${p.base} L/h</div></div>
+    <div class="pipe-status ${p.status==='alert'?'ps-alert':p.status==='warn'?'ps-warn':'ps-normal'}">${p.status==='alert'?'⚠️ LEAK!':p.status==='warn'?'⚡ Spike':'✅ OK'}</div>
+  </div>`).join('');
+
+  const al=document.getElementById('anomaly-log');
+  if(al)al.innerHTML=anomalyLog.length?anomalyLog.map(a=>`<div class="alert-item ${a.score>.6?'al-critical':'al-warn'}"><div class="al-title">⚠️ Anomaly — ${a.pipe}</div><div style="font-size:11px">Flow: ${a.flow} L/h · Score: ${a.score}</div><div class="al-time">${a.time}</div></div>`).join(''):'<div style="font-size:11px;color:var(--muted);padding:8px">No anomalies detected recently ✅</div>';
+
+  if(charts.waterFlow){charts.waterFlow.data.datasets[0].data=[...waterFlowHistory];charts.waterFlow.update('none');}
+  if(charts.anomaly){charts.anomaly.data.datasets[0].data=[...anomalyScoreHistory];charts.anomaly.update('none');}
+}
+
+// ════════════════════════════════════════════════════════════════════
+// MAINTENANCE
+// ════════════════════════════════════════════════════════════════════
+function renderMaint(){
+  equipment.forEach(e=>{
+    e.vibration=rand(.1,e.risk>.60?4.5:1.5).toFixed(2);
+    e.temp=Math.round(rand(20,e.risk>.60?85:55));
+  });
+  const el=document.getElementById('equip-list');
+  if(!el)return;
+  el.innerHTML=equipment.map(e=>{
+    const rc=e.riskLevel==='high'?'risk-high':e.riskLevel==='med'?'risk-med':'risk-low';
+    const fc=e.riskLevel==='high'?'#ff4d6d':e.riskLevel==='med'?'#ffc94d':'#00ff9d';
+    return`<div class="equip-card">
+      <div class="equip-header">
+        <div><div class="equip-name">${e.name}</div><div class="equip-location">📍 ${e.loc}</div></div>
+        <div class="risk-badge ${rc}">Risk: ${e.risk}%</div>
+      </div>
+      <div class="sensor-row">
+        <div class="sensor-chip">🔊 Vib: <span>${e.vibration} g</span></div>
+        <div class="sensor-chip">🌡️ Temp: <span>${e.temp}°C</span></div>
+        <div class="sensor-chip">📅 Last: <span>${randInt(1,30)}d ago</span></div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Failure probability (next 7 days)</div>
+      <div class="predict-bar"><div class="predict-fill" style="width:${e.risk}%;background:${fc}"></div></div>
+    </div>`;
+  }).join('');
+
+  const sched=document.getElementById('maint-schedule');
+  if(sched)sched.innerHTML=[
+    {item:'Lab 3 Centrifuge',when:'Thu 6 Mar',c:'#ff4d6d'},
+    {item:'Water Heater',when:'Sat 8 Mar',c:'#ffc94d'},
+    {item:'HVAC Block B',when:'Mon 10 Mar',c:'#ffc94d'},
+    {item:'Server Room AC',when:'Fri 14 Mar',c:'#00ff9d'},
+  ].map(s=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:11px"><span>${s.item}</span><span style="color:${s.c};font-weight:700">${s.when}</span></div>`).join('');
+
+  if(charts.maint){
+    charts.maint.data.datasets[0].data=equipment.map(e=>e.risk);
+    charts.maint.data.datasets[0].backgroundColor=equipment.map(e=>e.riskLevel==='high'?'#ff4d6d88':e.riskLevel==='med'?'#ffc94d88':'#00ff9d88');
+    charts.maint.update('none');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// NUDGES
+// ════════════════════════════════════════════════════════════════════
+let nudgeItems=[];
+function pushNudge(){
+  const n=nudgeTemplates[nudgeCount%nudgeTemplates.length];
+  nudgeCount++;nudgeCrowdRerouted+=randInt(5,25);
+  nudgeItems.unshift({...n,time:now12(),id:nudgeCount});
+  if(nudgeItems.length>6)nudgeItems.pop();
+  renderNudges();
+  const ns=document.getElementById('n-sent');if(ns)ns.textContent=nudgeCount;
+  const nc=document.getElementById('n-crowd');if(nc)nc.textContent=nudgeCrowdRerouted;
+  const np=document.getElementById('nudge-count');if(np)np.textContent=nudgeCount+' sent today';
+}
+function renderNudges(){
+  const el=document.getElementById('nudge-stream');
+  if(!el)return;
+  el.innerHTML=nudgeItems.map(n=>`<div class="nudge-item">
+    <div class="nudge-icon">${n.icon}</div>
+    <div class="nudge-body">
+      <div class="nudge-title">${n.title}</div>
+      <div class="nudge-msg">${n.msg}</div>
+      <div class="nudge-meta">${n.tags.map(t=>`<span class="nudge-tag">${t}</span>`).join('')}<span class="nudge-time">${n.time}</span></div>
+    </div>
+  </div>`).join('');
+}
+function sendCustomNudge(){
+  const v=document.getElementById('nudge-custom').value.trim();
+  if(!v)return;
+  nudgeItems.unshift({icon:'📢',title:'Custom Broadcast',msg:v,tags:['Manual'],time:now12()});
+  if(nudgeItems.length>6)nudgeItems.pop();
+  document.getElementById('nudge-custom').value='';
+  renderNudges();nudgeCount++;
+  const ns=document.getElementById('n-sent');if(ns)ns.textContent=nudgeCount;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// EDGE AI
+// ════════════════════════════════════════════════════════════════════
+let inferHistory=Array.from({length:20},()=>randInt(80,160));
+function updateEdge(){
+  totalInferences+=randInt(80,160);
+  edgeNodes.forEach(n=>{
+    n.fps=n.active?rand(12,30).toFixed(1):0;
+    n.conf=n.active?rand(82,98).toFixed(0):0;
+    const label=['Person','Crowd','Flow spike','Occupancy','Fill level','Vibration'][edgeNodes.indexOf(n)];
+    if(n.active){
+      const ts=new Date().toLocaleTimeString('en-IN',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      n.log.unshift(`[${ts}] ${label} → conf:${n.conf}% lat:${randInt(8,22)}ms`);
+      if(n.log.length>4)n.log.pop();
+    }
+  });
+  document.getElementById('e-infer').textContent=totalInferences.toLocaleString();
+  const eg=document.getElementById('edge-grid');
+  if(eg)eg.innerHTML=edgeNodes.map(n=>`<div class="edge-node">
+    <div class="edge-header">
+      <div><div class="edge-name">${n.name}</div><div class="edge-hw">${n.hw}</div></div>
+      <div class="edge-status ${n.active?'es-active':'es-idle'}"></div>
+    </div>
+    <div class="model-row">
+      <div class="model-name">📦 ${n.model}</div>
+      <div class="model-bar-track"><div class="model-bar-fill" style="width:${n.conf}%"></div></div>
+      <div class="model-fps">${n.fps} fps</div>
+    </div>
+    <div class="inference-log">${n.log.map(l=>`<div class="inf-line">${l}</div>`).join('')||'<div style="color:#2a5a4a">Idle…</div>'}</div>
+  </div>`).join('');
+  inferHistory.push(randInt(80,160));if(inferHistory.length>20)inferHistory=inferHistory.slice(-20);
+  if(charts.edge){charts.edge.data.datasets[0].data=[...inferHistory];charts.edge.update('none');}
+}
+
+// ════════════════════════════════════════════════════════════════════
+// STUDENT VIEW
+// ════════════════════════════════════════════════════════════════════
+function renderStudentView(){
+  const ss=document.getElementById('student-shuttle');
+  if(ss){
+    const s=shuttles[0];
+    ss.innerHTML=`<div class="shuttle-card-s">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">${s.name} · ${s.route}</div>
+      <div class="shuttle-eta-big">${s.eta} min</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">${s.pax}/${s.cap} passengers · ${s.status==='delayed'?'<span style="color:#ffc94d">Slightly delayed</span>':'<span style="color:#00ff9d">On time</span>'}</div>
+    </div>`;
+  }
+  const sn=document.getElementById('student-nudges');
+  if(sn&&nudgeItems.length){
+    sn.innerHTML=nudgeItems.slice(0,3).map(n=>`<div class="notification-item" style="border-color:var(--cyan)">
+      <div class="notif-icon">${n.icon}</div>
+      <div class="notif-body"><div class="notif-title">${n.title}</div><div class="notif-desc">${n.msg}</div></div>
+      <div class="notif-time">${n.time}</div>
+    </div>`).join('');
+  }
+  const sr=document.getElementById('student-rooms');
+  if(sr){
+    const free=zones.filter(z=>z.occ/z.cap<.5);
+    sr.innerHTML=free.map(z=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px">
+      <span>${z.name}</span><span style="color:var(--green);font-weight:700">${z.cap-z.occ} seats free</span>
+    </div>`).join('')||'<div style="font-size:11px;color:var(--muted)">All zones moderately busy</div>';
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// COPILOT
+// ════════════════════════════════════════════════════════════════════
+function getCopResp(q){
+  const ql=q.toLowerCase();
+  const topZone=[...zones].sort((a,b)=>(b.occ/b.cap)-(a.occ/a.cap))[0];
+  const topBin=[...bins].sort((a,b)=>b.fill-a.fill)[0];
+  const leakPipe=pipes.find(p=>p.status==='alert');
+  const critEquip=equipment.sort((a,b)=>b.risk-a.risk)[0];
+  const ns=shuttles.reduce((a,b)=>a.eta<b.eta?a:b);
+  if(ql.includes('crowd')||ql.includes('zone')||ql.includes('occup'))
+    return`📍 <strong>${topZone.name}</strong> is most crowded at ${Math.round(topZone.occ/topZone.cap*100)}% (${topZone.occ}/${topZone.cap}). I've sent mobility nudges to ${randInt(30,80)} nearby students.`;
+  if(ql.includes('leak')||ql.includes('water'))
+    return leakPipe?`🚨 <strong>Possible leak on ${leakPipe.name}</strong> — flow at ${leakPipe.flow} L/h vs baseline ${leakPipe.base} L/h. Anomaly score: 0.84. Maintenance team notified.`:`💧 All ${pipes.length} pipe sensors reporting normal flow. No leaks detected in the last 2 hours. Total campus water use: ${pipes.reduce((a,p)=>a+p.flow,0)} L/h.`;
+  if(ql.includes('maint')||ql.includes('equip'))
+    return`🔧 <strong>${critEquip.name}</strong> has the highest failure risk at ${critEquip.risk}%. Vibration: ${critEquip.vibration} g, Temp: ${critEquip.temp}°C — both above baseline. Scheduled maintenance recommended by Thursday.`;
+  if(ql.includes('shuttle')||ql.includes('bus')||ql.includes('eta'))
+    return`🚌 Next shuttle is <strong>${ns.name}</strong> arriving in ${ns.eta} minutes with ${ns.pax}/${ns.cap} passengers. Demand spike predicted in 22 min — an extra run has been recommended.`;
+  if(ql.includes('energy')||ql.includes('power'))
+    return`⚡ Current draw: ${Math.round(180+Math.sin(tick*.05)*60)} kW. Eng Block B is 38% above baseline at 15% occupancy — auto-dimming lights suggested. Estimated saving: 22 kW/hr.`;
+  if(ql.includes('waste')||ql.includes('bin'))
+    return`🗑️ <strong>${topBin.name}</strong> is at ${Math.round(topBin.fill)}% capacity — flagged for immediate pickup. Cleaning crew rerouted, saving 2 unnecessary stops today.`;
+  if(ql.includes('summar')||ql.includes('health')||ql.includes('status'))
+    return`🧠 Campus health summary:<br>• Footfall: ${randInt(3200,4800).toLocaleString()} today<br>• Critical alerts: ${alerts.filter(a=>a.type==='critical').length}<br>• Water: ${pipes.some(p=>p.status==='alert')?'⚠️ Anomaly detected':'✅ Normal'}<br>• Energy: ${Math.round(180+Math.sin(tick*.05)*60)} kW<br>• Highest risk equipment: ${critEquip.name} (${critEquip.risk}%)<br>• Nudges sent: ${nudgeCount}`;
+  if(ql.includes('safe')||ql.includes('alert'))
+    return`🚨 ${alerts.length} active alerts. Top: ${alerts[0]?.title||'None'}. Campus safety score: <strong>94/100</strong>. All gates operational. Nudges sent to ${nudgeCount} students.`;
+  return`🧠 I monitor ${zones.length} campus zones, ${bins.length} waste sensors, ${pipes.length} water pipes, ${equipment.length} equipment units, ${shuttles.length} shuttles, and ${edgeNodes.length} edge AI nodes. What would you like to know?`;
+}
+function askCop(q){document.getElementById('cop-in').value=q;sendCop();}
+function sendCop(){
+  const inp=document.getElementById('cop-in'),q=inp.value.trim();if(!q)return;inp.value='';
+  const msgs=document.getElementById('cop-msgs');
+  msgs.innerHTML+=`<div class="msg user">${q}</div>`;msgs.scrollTop=msgs.scrollHeight;
+  setTimeout(()=>{msgs.innerHTML+=`<div class="msg bot"><div class="bot-lbl">🧠 CAMPUS COPILOT</div>${getCopResp(q)}</div>`;msgs.scrollTop=msgs.scrollHeight;},600);
+}
+function sendCopS(){
+  const inp=document.getElementById('cop-in-s'),q=inp.value.trim();if(!q)return;inp.value='';
+  const msgs=document.getElementById('cop-msgs-s');
+  msgs.innerHTML+=`<div class="msg user">${q}</div>`;msgs.scrollTop=msgs.scrollHeight;
+  setTimeout(()=>{msgs.innerHTML+=`<div class="msg bot"><div class="bot-lbl">🧠 CAMPUS AI</div>${getCopResp(q)}</div>`;msgs.scrollTop=msgs.scrollHeight;},600);
+}
+
+// ════════════════════════════════════════════════════════════════════
+// PEAK PREDICTIONS
+// ════════════════════════════════════════════════════════════════════
+function renderPeakPredictions(){
+  const el=document.getElementById('peak-predictions');if(!el)return;
+  const preds=[
+    {time:'12:00 PM',zone:'Cafeteria',exp:'92%',c:'#ff4d6d'},
+    {time:'2:00 PM',zone:'Main Library',exp:'78%',c:'#ffc94d'},
+    {time:'5:00 PM',zone:'Main Gate',exp:'85%',c:'#ffc94d'},
+    {time:'6:00 PM',zone:'Sports Complex',exp:'95%',c:'#ff4d6d'},
+  ];
+  el.innerHTML=preds.map(p=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:11px">
+    <span style="color:var(--muted)">${p.time}</span><span>${p.zone}</span><span style="color:${p.c};font-weight:700">${p.exp}</span>
+  </div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// MAIN LOOP
+// ════════════════════════════════════════════════════════════════════
+function update(){
+  tick++;
+  // zones
+  zones.forEach(z=>{z.occ=Math.max(0,Math.min(z.cap,Math.round(z.cap*(0.3+0.4*Math.sin(tick*.02))+rand(-20,20))));});
+  // bins
+  bins.forEach(b=>{b.fill=Math.min(98,Math.max(5,b.fill+rand(-0.4,1.1)));if(b.fill>91)b.fill=Math.max(5,b.fill-rand(40,60));});
+  // shuttles
+  shuttles.forEach((s,i)=>{s.progress=(s.progress+s.speed)%1;s.pax=randInt(Math.floor(s.cap*.2),s.cap);s.eta=Math.round((1-(s.progress%0.33)/0.33)*8);});
+  // metrics
+  const f=randInt(3200,4800),en=Math.round(180+Math.sin(tick*.05)*60+rand(-10,10)),w=Math.round(pipes.reduce((a,p)=>a+p.flow,0));
+  const mf=document.getElementById('m-footfall');if(mf)mf.textContent=f.toLocaleString();
+  const me=document.getElementById('m-energy');if(me)me.textContent=en+' kW';
+  const mw=document.getElementById('m-water');if(mw)mw.textContent=w+' L/h';
+  // time
+  document.getElementById('htime').textContent=new Date().toLocaleTimeString('en-IN',{hour12:true});
+
+  if(tick%14===0)pushAlert();
+  if(tick%20===0){pushNudge();}
+  if(tick%3===0)updateEdge();
+  if(tick%5===0)updateWater();
+  if(tick%10===0)renderMaint();
+
+  // update heatmap chart
+  if(charts.heatmapBar){
+    charts.heatmapBar.data.datasets[0].data=zones.map(z=>Math.round(z.occ/z.cap*100));
+    charts.heatmapBar.update('none');
+  }
+
+  drawTwin();
+  drawHeatmap();
+  renderStudentView();
+}
+
+// ════════════════════════════════════════════════════════════════════
+// BOOTSTRAP
+// ════════════════════════════════════════════════════════════════════
+function bootstrap(){
+  resizeCanvas();resizeHM();
+  // init water flow to bases
+  pipes.forEach(p=>p.flow=p.base+randInt(-20,20));
+
+  // init charts
+  const labels20=Array.from({length:20},(_,i)=>'');
+  charts.waterFlow=lineChart('chart-water-flow','#00d4ff',waterFlowHistory,labels20);
+  charts.anomaly=lineChart('chart-anomaly','#ff4d6d',anomalyScoreHistory,labels20);
+  charts.heatmapBar=horizBarChart('chart-heatmap',zones.map(z=>Math.round(z.occ/z.cap*100)),zones.map(z=>z.name),zones.map(z=>{const p=z.occ/z.cap;return p>.8?'#ff4d6d88':p>.5?'#ffc94d88':'#00ff9d88';}));
+  charts.maint=barChart('chart-maint','#a855f7',equipment.map(e=>e.risk),equipment.map(e=>e.name.split(' ').slice(0,2).join(' ')));
+  charts.nudge=doughnutChart('chart-nudge',[35,28,20,17],['Mobility','Space','Shuttle','Safety'],['#00d4ff','#a855f7','#00ff9d','#ffc94d']);
+  charts.edge=lineChart('chart-edge','#00ff9d',inferHistory,labels20);
+
+  renderRecs();
+  renderPeakPredictions();
+  pushAlert();pushNudge();
+  renderMaint();
+  updateEdge();updateWater();
+
+  setInterval(update,600);
+}
+</script>
+</body>
+</html>
